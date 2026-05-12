@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: finflow-postgres
+    environment:
+      POSTGRES_USER: finflow
+      POSTGRES_PASSWORD: finflow
+      POSTGRES_DB: finflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - finflow-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  server:
+    build: ./server
+    environment:
+      NODE_ENV: production
+      PORT: 5050
+      CLIENT_URL: http://localhost:5173
+      DATABASE_URL: postgres://finflow:finflow@postgres:5432/finflow
+      JWT_SECRET: replace_with_a_long_random_secret_for_local_docker
+      JWT_EXPIRES_IN: 1d
+    ports:
+      - "5050:5050"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  client:
+    build: ./client
+    ports:
+      - "5173:80"
+    depends_on:
+      - server
+
+volumes:
+  finflow-postgres-data:
